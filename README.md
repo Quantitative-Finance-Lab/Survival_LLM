@@ -164,3 +164,9 @@ python code/metabric/analyze_reasoning_metabric_4folds.py --num-pairs 1000
 ```
 
 The `--num-pairs` argument specifies the number of patient pairs used for LLM fine-tuning. The available options are `1000`, `2000`, and `3000`.
+
+## Associated Study
+
+Research code associated with the working paper:
+
+**Risk prediction and clinical reasoning using a large language model**
