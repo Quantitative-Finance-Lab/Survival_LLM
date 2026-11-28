@@ -1,101 +1,166 @@
+
 # Survival Analysis via Pairwise Ranking with Fine-Tuned LLMs
 
-This repository contains the datasets and source code for reproducing the 4-fold cross-validation survival analysis experiments on the **WHAS500** and **METABRIC** cohorts, comparing fine-tuned Large Language Models (LLMs) against standard statistical and deep learning baselines (**Cox Proportional Hazards** and **DeepSurv**).
+This repository contains the datasets and source code for reproducing the 4-fold cross-validation survival analysis experiments on the WHAS500 and METABRIC cohorts, comparing fine-tuned large language models (LLMs) against standard statistical and deep learning baselines (Cox Proportional Hazards and DeepSurv).
 
----
+## Data Files
 
-## 1. Repository Structure
+Data in this repository consist of CSV, JSONL, and analysis code files. The datasets are organized into four folds, with separate training, validation, and test files for each fold.
+
+### WHAS500
+
+The WHAS500 dataset files are stored in `dataset/whas_4folds/`. Each of the four fold directories (`fold_1` through `fold_4`) contains the following files:
+
+- `train.csv`: Training dataset containing patient covariates, observed survival durations, and event indicators.
+- `val.csv`: Validation dataset containing patient covariates, observed survival durations, and event indicators.
+- `test.csv`: Test dataset containing patient covariates, observed survival durations, and event indicators.
+- `train_pairs_v44.jsonl`: Pairwise training dataset containing 2,000 patient pairs used for LLM fine-tuning.
+- `val_pairs_v44.jsonl`: Pairwise validation dataset used for LLM fine-tuning.
+
+### METABRIC
+
+The METABRIC dataset files are stored in `dataset/metabric_4folds/`. Each of the four fold directories (`fold_1` through `fold_4`) contains the following files:
+
+- `train.csv`: Training dataset containing patient covariates, observed survival durations, and event indicators.
+- `val.csv`: Validation dataset containing patient covariates, observed survival durations, and event indicators.
+- `test.csv`: Test dataset containing patient covariates, observed survival durations, and event indicators.
+- `train_pairs_1000.jsonl`: Pairwise training dataset containing 1,000 patient pairs used for LLM fine-tuning.
+- `train_pairs_2000.jsonl`: Pairwise training dataset containing 2,000 patient pairs used for LLM fine-tuning.
+- `train_pairs_3000.jsonl`: Pairwise training dataset containing 3,000 patient pairs used for LLM fine-tuning.
+- `val_pairs_400.jsonl`: Pairwise validation dataset containing 400 patient pairs used for LLM fine-tuning.
+
+## Code Files
+
+The Python scripts used for pairwise dataset construction, LLM fine-tuning, predictive evaluation, covariate interpretation, and benchmark survival analysis are stored in the `code/` directory.
+
+### WHAS500
+
+The analysis scripts for the WHAS500 cohort are stored in `code/whas/`.
+
+- `prep_whas_pairwise_4folds.py`: Constructs pairwise JSONL datasets containing structured chain-of-thought (CoT) reasoning for LLM fine-tuning.
+- `llm_4_openai_finetune_whas_4folds.py`: Submits OpenAI fine-tuning jobs across the four data folds.
+- `llm_5_openai_eval_whas_4folds.py`: Evaluates the three prompt specifications using round-robin tournaments and calculates the concordance index (C-index).
+- `analyze_reasoning_whas_4folds.py`: Analyzes covariate directionality and variable importance identified by the fine-tuned LLMs.
+- `whas_cox_regression_4folds.py`: Implements the Cox proportional hazards (CPH) model using the `lifelines` library.
+- `whas_deepsurv_4folds.py`: Implements the DeepSurv model with a multilayer perceptron (MLP) architecture using the `pycox` library.
+
+### METABRIC
+
+The analysis scripts for the METABRIC cohort are stored in `code/metabric/`.
+
+- `prep_metabric_pairwise_4folds.py`: Constructs pairwise JSONL datasets containing 1,000, 2,000, or 3,000 training pairs for LLM fine-tuning.
+- `llm_4_openai_finetune_metabric_4folds.py`: Submits OpenAI fine-tuning jobs across the four data folds.
+- `llm_5_openai_eval_metabric_4folds.py`: Evaluates the three prompt specifications using round-robin tournaments and calculates the concordance index (C-index).
+- `analyze_reasoning_metabric_4folds.py`: Analyzes covariate directionality and variable importance identified by the fine-tuned LLMs.
+- `metabric_cox_regression_4folds.py`: Implements the Cox proportional hazards (CPH) model using the `lifelines` library.
+- `metabric_deepsurv_4folds.py`: Implements the DeepSurv model with a multilayer perceptron (MLP) architecture using the `pycox` library.
+
+## Experimental Overview
+
+### Pairwise Supervision and Chain-of-Thought Reasoning
+
+Comparable patient pairs are sampled from the training dataset. A pair is considered comparable when the patient with the shorter observed survival duration experienced the event.
+
+The comparability condition is defined as follows:
 
 ```text
-.
-├── dataset/
-│   ├── whas_4folds/
-│   │   └── fold_{1..4}/
-│   │       ├── train.csv, val.csv, test.csv       # 4-fold data splits (includes 'duration' and 'event')
-│   │       ├── train_pairs_v44.jsonl              # Fine-tuning training pairs (2,000 pairs)
-│   │       └── val_pairs_v44.jsonl                # Fine-tuning validation pairs
-│   └── metabric_4folds/
-│       └── fold_{1..4}/
-│           ├── train.csv, val.csv, test.csv       # 4-fold data splits (includes 'duration' and 'event')
-│           ├── train_pairs_{1000,2000,3000}.jsonl # Fine-tuning training pairs (1,000 / 2,000 / 3,000 pairs)
-│           └── val_pairs_400.jsonl                # Fine-tuning validation pairs (400 pairs)
-│
-└── code/
-    ├── whas/
-    │   ├── prep_whas_pairwise_4folds.py           # Generates pairwise JSONL files with CoT reasoning
-    │   ├── llm_4_openai_finetune_whas_4folds.py   # Submits OpenAI fine-tuning jobs across 4 folds
-    │   ├── llm_5_openai_eval_whas_4folds.py       # Evaluates Stage 1-3 round-robin tournaments (C-index)
-    │   ├── analyze_reasoning_whas_4folds.py       # Analyzes learned covariate directionality & importance
-    │   ├── whas_cox_regression_4folds.py          # Baseline: Cox Proportional Hazards (lifelines)
-    │   └── whas_deepsurv_4folds.py                # Baseline: DeepSurv MLP (pycox)
-    └── metabric/
-        ├── prep_metabric_pairwise_4folds.py       # Generates pairwise JSONL files (1000/2000/3000 pairs)
-        ├── llm_4_openai_finetune_metabric_4folds.py # Submits OpenAI fine-tuning jobs across 4 folds
-        ├── llm_5_openai_eval_metabric_4folds.py   # Evaluates Stage 1-3 round-robin tournaments (C-index)
-        ├── analyze_reasoning_metabric_4folds.py   # Analyzes learned covariate directionality & importance
-        ├── metabric_cox_regression_4folds.py      # Baseline: Cox Proportional Hazards (lifelines)
-        └── metabric_deepsurv_4folds.py            # Baseline: DeepSurv MLP (pycox)
+E_i = 1 and T_i < T_j
 ```
 
----
+Each training instance contains structured three-step clinical reasoning followed by a conclusion regarding the relative risk ordering of the two patients.
 
-## 2. Experimental Overview
+### Prompt Specifications
 
-1. **Pairwise Supervision & Chain-of-Thought (CoT)**:
-   Valid comparable patient pairs $(A, B)$ are sampled from the training split such that the earlier event is uncensored ($E_i = 1$ and $T_i < T_j$). Each training instance is formatted with structured 3-step clinical reasoning leading to a pairwise risk ordering conclusion.
-2. **Three-Stage Prompt Evaluation**:
-   - **Stage 1 (Anonymized Covariates)**: Feature names are masked (e.g., `Marker_Alpha`, `Condition_A`) to evaluate pure pattern learning without pre-trained clinical priors.
-   - **Stage 2 (Clinical Context)**: True clinical and genomic variable names are provided to leverage both domain knowledge and fine-tuned representations.
-   - **Stage 3 (Formula-Guided Context)**: Approximate risk score weights are provided in-context alongside clinical variables.
-3. **Tournament Ranking & Metric**:
-   On each test fold, a full round-robin tournament is conducted over all $\binom{N}{2}$ patient pairs. Patients are ranked by their total win counts (Borda count), and predictive discrimination is measured via **Harrell's Concordance Index (C-index)**.
+Three prompt specifications with increasing levels of contextual information are used to evaluate the predictive performance and reasoning capabilities of the fine-tuned LLMs.
 
----
+- `Stage 1 (Anonymized Covariates)`: Covariate names are anonymized (e.g., `Marker_Alpha` and `Condition_A`) to evaluate pattern learning without pre-trained clinical knowledge of the individual variables.
+- `Stage 2 (Clinical Context)`: The original clinical and genomic variable names are provided to incorporate both domain knowledge and representations learned during fine-tuning.
+- `Stage 3 (Formula-Guided Context)`: Approximate risk score weights are provided alongside the clinical variables as additional quantitative guidance for patient comparisons.
 
-## 3. Requirements & Setup
+### Tournament Ranking and Evaluation
 
-- **Python** >= 3.9
-- **Dependencies**:
-  ```bash
-  pip install numpy pandas scikit-learn lifelines torch torchtuples pycox openai matplotlib
-  ```
-- **API Key Configuration**:
-  ```bash
-  export OPENAI_API_KEY="your-openai-api-key"
-  ```
+Within each test fold, a full round-robin tournament is conducted over all possible patient pairs. For a test dataset containing N patients, the total number of pairwise comparisons is calculated as follows:
 
----
+```text
+Number of patient pairs = N(N − 1) / 2
+```
 
-## 4. Reproducing Experiments
+Patients are ranked according to their total win counts using the Borda count method. Predictive discrimination is evaluated using Harrell's concordance index (C-index).
 
-All scripts automatically iterate over `fold_1` through `fold_4` and write outputs to `results/`.
+## Requirements
 
-### 4.1 WHAS500 Cohort
+The analysis requires Python 3.9 or later and the following Python libraries:
+
+- `numpy`
+- `pandas`
+- `scikit-learn`
+- `lifelines`
+- `torch`
+- `torchtuples`
+- `pycox`
+- `openai`
+- `matplotlib`
+
+The required libraries can be installed using the following command:
+
 ```bash
-# 1. Baseline models (Cox PH & DeepSurv)
+pip install numpy pandas scikit-learn lifelines torch torchtuples pycox openai matplotlib
+```
+
+An OpenAI API key is required for LLM fine-tuning and evaluation. The API key can be configured using the following command:
+
+```bash
+export OPENAI_API_KEY="your-openai-api-key"
+```
+
+## Reproducing the Experiments
+
+All analysis scripts automatically iterate over the four data folds (`fold_1` through `fold_4`) and save the experimental outputs in the `results/` directory.
+
+### WHAS500
+
+The benchmark survival models can be estimated using the following commands:
+
+```bash
 python code/whas/whas_cox_regression_4folds.py
 python code/whas/whas_deepsurv_4folds.py
+```
 
-# 2. Pairwise dataset generation & LLM fine-tuning
+The pairwise datasets can be constructed and the LLMs can be fine-tuned using the following commands:
+
+```bash
 python code/whas/prep_whas_pairwise_4folds.py
 python code/whas/llm_4_openai_finetune_whas_4folds.py
+```
 
-# 3. Round-robin tournament evaluation & reasoning analysis
+The round-robin tournament evaluation and covariate reasoning analysis can be conducted using the following commands:
+
+```bash
 python code/whas/llm_5_openai_eval_whas_4folds.py --version v44
 python code/whas/analyze_reasoning_whas_4folds.py
 ```
 
-### 4.2 METABRIC Cohort
+### METABRIC
+
+The benchmark survival models can be estimated using the following commands:
+
 ```bash
-# 1. Baseline models (Cox PH & DeepSurv)
 python code/metabric/metabric_cox_regression_4folds.py
 python code/metabric/metabric_deepsurv_4folds.py
+```
 
-# 2. Pairwise dataset generation & LLM fine-tuning (--num-pairs: 1000 | 2000 | 3000)
+The pairwise datasets can be constructed and the LLMs can be fine-tuned using the following commands:
+
+```bash
 python code/metabric/prep_metabric_pairwise_4folds.py --num-pairs all
 python code/metabric/llm_4_openai_finetune_metabric_4folds.py --num-pairs 1000
+```
 
-# 3. Round-robin tournament evaluation & reasoning analysis
+The round-robin tournament evaluation and covariate reasoning analysis can be conducted using the following commands:
+
+```bash
 python code/metabric/llm_5_openai_eval_metabric_4folds.py --num-pairs 1000
 python code/metabric/analyze_reasoning_metabric_4folds.py --num-pairs 1000
 ```
+
+The `--num-pairs` argument specifies the number of patient pairs used for LLM fine-tuning. The available options are `1000`, `2000`, and `3000`.
